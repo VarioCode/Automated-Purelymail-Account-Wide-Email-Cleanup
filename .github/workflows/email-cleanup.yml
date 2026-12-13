@@ -1,0 +1,43 @@
+name: Purelymail Account Cleanup
+
+on:
+  schedule:
+    - cron: "0 3 1 * *"
+
+    # Every day at 03:00 UTC
+    # - cron: "0 3 * * *"
+
+    # Every week: Monday at 03:00 UTC
+    # - cron: "0 3 * * 1"
+
+    # Approximate every two weeks: first and third Monday at 03:00 UTC
+    # - cron: "0 3 1-7,15-21 * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run account cleanup
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          RETENTION_DAYS: ${{ vars.RETENTION_DAYS || '30' }}
+          DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
+          ALL_FOLDERS: ${{ vars.ALL_FOLDERS || 'true' }}
+          REQUIRE_UIDPLUS: ${{ vars.REQUIRE_UIDPLUS || 'true' }}
+          IMAP_HOST: imap.purelymail.com
+          IMAP_PORT: "993"
+        run: python cleanup.py
